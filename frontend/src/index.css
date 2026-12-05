@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --bg-canvas: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F1F5F9;
+    --bg-hover: #E2E8F0;
+    --border-primary: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #64748B;
+    --brand-primary: #2563EB;
+    --brand-hover: #1D4ED8;
+    --brand-subtle: #EFF6FF;
+    --brand-subtle-text: #1D4ED8;
+    --brand-subtle-border: #BFDBFE;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    --bg-canvas: #000000;
+    --bg-surface: #0A0A0A;
+    --bg-subtle: #141414;
+    --bg-hover: #1F1F23;
+    --border-primary: #262626;
+    --border-strong: #3F3F46;
+    --text-primary: #FAFAFA;
+    --text-secondary: #A1A1AA;
+    --text-muted: #71717A;
+    --brand-primary: #2563EB;
+    --brand-hover: #3B82F6;
+    --brand-subtle: #172554;
+    --brand-subtle-text: #93C5FD;
+    --brand-subtle-border: #1E3A8A;
+  }
+
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #2563EB;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
