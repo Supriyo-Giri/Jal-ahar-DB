@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/health",
+      "destination": "https://jal-ahar-db.onrender.com/health"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://jal-ahar-db.onrender.com/api/:path*"
+    }
+  ]
+}

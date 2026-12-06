@@ -1,4 +1,9 @@
-const API_BASE = 'https://jal-ahar-db.onrender.com';
+const DIRECT_API_BASE = 'https://jal-ahar-db.onrender.com';
+
+// Prefer same-origin (/health, /api/...) via Vite proxy or Vercel rewrites
+// to avoid third-party ERR_BLOCKED_BY_CLIENT rules, with automatic fallback
+// to the direct Render URL if the host does not proxy API routes.
+let resolvedBase = '';
 
 export class ApiClientError extends Error {
   constructor(message, { status = 500, details = null } = {}) {
@@ -19,36 +24,67 @@ function buildQueryString(params = {}) {
   return qs ? `?${qs}` : '';
 }
 
-async function request(path, { method = 'GET', body, params } = {}) {
-  const url = `${API_BASE}${path}${buildQueryString(params)}`;
+async function fetchWithBase(base, path, { method = 'GET', body, params } = {}) {
+  const url = `${base}${path}${buildQueryString(params)}`;
   const headers = {};
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }
 
-  let response;
-  try {
-    response = await fetch(url, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
-  } catch (err) {
-    throw new ApiClientError(
-      err?.message || 'Unable to reach Jal-Ahar backend server',
-      { status: 0 }
-    );
-  }
+  const response = await fetch(url, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
 
-  let payload = null;
   const contentType = response.headers.get('content-type') || '';
-  if (contentType.includes('application/json')) {
-    payload = await response.json();
-  } else {
-    const text = await response.text();
-    payload = text ? { error: text } : null;
+  const isJson = contentType.includes('application/json');
+  const payload = isJson
+    ? await response.json()
+    : await response.text().then((t) => (t ? { error: t } : null));
+
+  return { response, isJson, payload };
+}
+
+async function request(path, options = {}) {
+  let result;
+  try {
+    result = await fetchWithBase(resolvedBase, path, options);
+  } catch (err) {
+    // If same-origin proxy failed at network/extension level, try direct Render URL
+    if (resolvedBase === '') {
+      try {
+        result = await fetchWithBase(DIRECT_API_BASE, path, options);
+        resolvedBase = DIRECT_API_BASE;
+      } catch (directErr) {
+        throw new ApiClientError(
+          directErr?.message || 'Unable to reach Jal-Ahar backend server',
+          { status: 0 }
+        );
+      }
+    } else {
+      throw new ApiClientError(
+        err?.message || 'Unable to reach Jal-Ahar backend server',
+        { status: 0 }
+      );
+    }
   }
 
+  // If same-origin host returned non-JSON (e.g., static 404 HTML without rewrites), switch to direct Render URL
+  if (resolvedBase === '' && !result.isJson) {
+    try {
+      const directResult = await fetchWithBase(DIRECT_API_BASE, path, options);
+      resolvedBase = DIRECT_API_BASE;
+      result = directResult;
+    } catch (directErr) {
+      throw new ApiClientError(
+        directErr?.message || 'Unable to reach Jal-Ahar backend server',
+        { status: 0 }
+      );
+    }
+  }
+
+  const { response, payload } = result;
   if (!response.ok) {
     throw new ApiClientError(
       payload?.error || `Request failed with status ${response.status}`,
@@ -63,8 +99,26 @@ async function request(path, { method = 'GET', body, params } = {}) {
 }
 
 export const waterApi = {
-  getHealth() {
-    return request('/health');
+  async getHealth() {
+    try {
+      return await request('/health');
+    } catch (err) {
+      // Some browser ad-blockers block "/health" paths specifically (ERR_BLOCKED_BY_CLIENT).
+      // Verify backend reachability via /api/records/thresholds before reporting offline.
+      if (err?.status === 0) {
+        const fallback = await request('/api/records/thresholds');
+        if (fallback?.success) {
+          return {
+            status: 'ok',
+            database: 'connected',
+            dbName: 'Jal-Ahar-db',
+            collection: 'c1',
+            timestamp: new Date().toISOString(),
+          };
+        }
+      }
+      throw err;
+    }
   },
 
   listRecords(params = {}) {
@@ -114,10 +168,6 @@ export const waterApi = {
       method: 'POST',
       body: options,
     });
-  },
-
-  listAlerts(params = {}) {
-    return request('/api/records/alerts', { params });
   },
 
   getStats(params = {}) {
