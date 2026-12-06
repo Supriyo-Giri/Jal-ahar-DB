@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
-  AlertTriangle,
   BookOpen,
   CornerDownLeft,
   Database,
@@ -53,18 +52,10 @@ export function CommandPalette({
       {
         id: 'nav-records',
         group: 'Navigation',
-        label: 'Go to Water Records (List & Board)',
+        label: 'Go to Water Records',
         shortcut: 'G R',
         icon: Table2,
         run: () => onNavigate('records'),
-      },
-      {
-        id: 'nav-alerts',
-        group: 'Navigation',
-        label: 'Go to Threshold Alerts Triage',
-        shortcut: 'G A',
-        icon: AlertTriangle,
-        run: () => onNavigate('alerts'),
       },
       {
         id: 'nav-import',

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
-  AlertTriangle,
   BookOpen,
   Droplets,
   Menu,
@@ -17,7 +16,6 @@ import {
   X,
 } from 'lucide-react';
 import { waterApi } from './api/waterApi';
-import { AlertsPanel } from './components/AlertsPanel';
 import { CommandPalette } from './components/CommandPalette';
 import { ImportSeedPanel } from './components/ImportSeedPanel';
 import { OverviewPanel } from './components/OverviewPanel';
@@ -31,7 +29,6 @@ import { downloadRecordsCsv } from './constants/waterQuality';
 const NAV_ITEMS = [
   { id: 'overview', label: 'Analytics', shortLabel: 'Analytics', icon: Activity },
   { id: 'records', label: 'Records', shortLabel: 'Records', icon: Table2 },
-  { id: 'alerts', label: 'Alerts', shortLabel: 'Alerts', icon: AlertTriangle },
   { id: 'import', label: 'Seed & Bulk', shortLabel: 'Import', icon: UploadCloud },
   { id: 'thresholds', label: 'Thresholds', shortLabel: 'Rules', icon: BookOpen },
 ];
@@ -44,7 +41,6 @@ const DEFAULT_RECORD_FILTERS = {
   limit: 20,
   sortBy: '_id',
   sortOrder: 'desc',
-  includeQuality: true,
 };
 
 function getInitialTheme() {
@@ -97,16 +93,6 @@ export default function App() {
   const [recordsData, setRecordsData] = useState(null);
   const [recordsLoading, setRecordsLoading] = useState(false);
   const [recordsError, setRecordsError] = useState('');
-
-  // Alerts Triage
-  const [alertSeverity, setAlertSeverity] = useState('all');
-  const [alertDatasetFilter, setAlertDatasetFilter] = useState('');
-  const [alertSortBy, setAlertSortBy] = useState('_id');
-  const [alertSortOrder, setAlertSortOrder] = useState('desc');
-  const [alertPage, setAlertPage] = useState(1);
-  const [alertsData, setAlertsData] = useState(null);
-  const [alertsLoading, setAlertsLoading] = useState(false);
-  const [alertsError, setAlertsError] = useState('');
 
   // Slide-Over Detail Drawer
   const [detailRecord, setDetailRecord] = useState(null);
@@ -193,7 +179,6 @@ export default function App() {
         limit: recordFilters.limit,
         sortBy: recordFilters.sortBy,
         sortOrder: recordFilters.sortOrder,
-        includeQuality: recordFilters.includeQuality ? 'true' : undefined,
       });
       setRecordsData(res);
     } catch (err) {
@@ -203,32 +188,11 @@ export default function App() {
     }
   }, [recordFilters]);
 
-  const fetchAlerts = useCallback(async () => {
-    setAlertsLoading(true);
-    setAlertsError('');
-    try {
-      const res = await waterApi.listAlerts({
-        severity: alertSeverity,
-        dataset_type: alertDatasetFilter.trim() || undefined,
-        sortBy: alertSortBy,
-        sortOrder: alertSortOrder,
-        page: alertPage,
-        limit: 15,
-      });
-      setAlertsData(res);
-    } catch (err) {
-      setAlertsError(err.message);
-    } finally {
-      setAlertsLoading(false);
-    }
-  }, [alertSeverity, alertDatasetFilter, alertSortBy, alertSortOrder, alertPage]);
-
   const refreshAllData = useCallback(() => {
     fetchHealth();
     fetchStats();
     fetchRecords();
-    fetchAlerts();
-  }, [fetchHealth, fetchStats, fetchRecords, fetchAlerts]);
+  }, [fetchHealth, fetchStats, fetchRecords]);
 
   useEffect(() => {
     fetchHealth();
@@ -242,10 +206,6 @@ export default function App() {
   useEffect(() => {
     fetchRecords();
   }, [fetchRecords]);
-
-  useEffect(() => {
-    fetchAlerts();
-  }, [fetchAlerts]);
 
   const openCreateModal = useCallback(() => {
     setFormError('');
@@ -288,7 +248,7 @@ export default function App() {
     setDetailError('');
     setDetailLoading(true);
     try {
-      const res = await waterApi.getRecordById(id, { includeQuality: true });
+      const res = await waterApi.getRecordById(id, { includeQuality: false });
       setDetailRecord(res.data);
     } catch (err) {
       setDetailError(err.message);
@@ -356,7 +316,6 @@ export default function App() {
     setMobileMenuOpen(false);
   }
 
-  const alertBadgeCount = stats?.compliance?.alertCount ?? 0;
   const datasets = stats?.datasets || [];
   const activeNavItem = NAV_ITEMS.find((item) => item.id === activeTab) || NAV_ITEMS[0];
   const isBlack = theme === 'black';
@@ -432,11 +391,6 @@ export default function App() {
                   />
                   {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
                 </span>
-                {!sidebarCollapsed && item.id === 'alerts' && alertBadgeCount > 0 && (
-                  <span className="rounded-full border border-[#FECACA] bg-[#FEF2F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#DC2626] dark:border-[#7F1D1D] dark:bg-[#450A0A] dark:text-[#F87171]">
-                    {alertBadgeCount.toLocaleString()}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -563,11 +517,6 @@ export default function App() {
                       <Icon className="h-4 w-4" aria-hidden="true" />
                       {item.label}
                     </span>
-                    {item.id === 'alerts' && alertBadgeCount > 0 && (
-                      <span className="rounded-full bg-[#FEF2F2] px-2 py-0.5 text-xs font-semibold text-[#DC2626] dark:bg-[#450A0A] dark:text-[#F87171]">
-                        {alertBadgeCount}
-                      </span>
-                    )}
                   </button>
                 );
               })}
@@ -694,7 +643,7 @@ export default function App() {
         {healthError && (
           <div
             role="status"
-            className="flex h-8 items-center justify-between border-b border-[#FDE68A] bg-[#FFFBEB] px-4 text-xs text-[#92400E] dark:border-[#78350F] dark:bg-[#451A03] dark:text-[#FBBF24] sm:px-6"
+            className="flex h-8 items-center justify-between border-b border-[var(--border-primary)] bg-[var(--bg-subtle)] px-4 text-xs text-[var(--text-secondary)] sm:px-6"
           >
             <span className="flex items-center gap-2 truncate">
               <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -705,7 +654,7 @@ export default function App() {
             <button
               type="button"
               onClick={refreshAllData}
-              className="ml-3 shrink-0 font-semibold underline hover:no-underline"
+              className="ml-3 shrink-0 font-semibold text-[var(--text-primary)] underline hover:no-underline"
             >
               Retry
             </button>
@@ -717,13 +666,9 @@ export default function App() {
           {activeTab === 'overview' && (
             <OverviewPanel
               stats={stats}
-              thresholds={thresholds}
-              recentAlerts={alertsData?.data || []}
               datasetFilter={statsDatasetFilter}
               onDatasetFilterChange={setStatsDatasetFilter}
               onSelectDataset={handleSelectDataset}
-              onInspectRecord={handleInspectRecord}
-              onOpenAlerts={() => setActiveTab('alerts')}
               onExportSampleCsv={() => {
                 const rows = recordsData?.data || [];
                 if (rows.length === 0) {
@@ -733,10 +678,7 @@ export default function App() {
                 downloadRecordsCsv(rows, 'jal-ahar-water-records.csv');
                 showToast(`Exported ${rows.length} records to CSV.`);
               }}
-              onRefresh={() => {
-                fetchStats();
-                fetchAlerts();
-              }}
+              onRefresh={fetchStats}
               loading={statsLoading}
               error={statsError}
             />
@@ -745,7 +687,6 @@ export default function App() {
           {activeTab === 'records' && (
             <RecordsExplorer
               recordsData={recordsData}
-              thresholds={thresholds}
               filters={recordFilters}
               onFiltersChange={setRecordFilters}
               onResetFilters={() => setRecordFilters(DEFAULT_RECORD_FILTERS)}
@@ -757,34 +698,6 @@ export default function App() {
               onRefresh={fetchRecords}
               loading={recordsLoading}
               error={recordsError}
-            />
-          )}
-
-          {activeTab === 'alerts' && (
-            <AlertsPanel
-              alertsData={alertsData}
-              severity={alertSeverity}
-              onSeverityChange={(sev) => {
-                setAlertSeverity(sev);
-                setAlertPage(1);
-              }}
-              datasetFilter={alertDatasetFilter}
-              onDatasetFilterChange={(val) => {
-                setAlertDatasetFilter(val);
-                setAlertPage(1);
-              }}
-              sortBy={alertSortBy}
-              onSortByChange={setAlertSortBy}
-              sortOrder={alertSortOrder}
-              onSortOrderChange={setAlertSortOrder}
-              page={alertPage}
-              onPageChange={setAlertPage}
-              onInspectRecord={handleInspectRecord}
-              onEditRecord={openEditModal}
-              onDeleteRecord={setDeleteTarget}
-              onRefresh={fetchAlerts}
-              loading={alertsLoading}
-              error={alertsError}
             />
           )}
 
@@ -823,9 +736,6 @@ export default function App() {
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               <span>{item.shortLabel}</span>
-              {item.id === 'alerts' && alertBadgeCount > 0 && (
-                <span className="absolute right-1.5 top-1 h-2 w-2 rounded-full bg-[#DC2626]" />
-              )}
             </button>
           );
         })}

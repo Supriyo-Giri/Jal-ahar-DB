@@ -26,33 +26,6 @@ export const SAMPLE_RECORD_TEMPLATE = {
   dataset_type: 'prototype_dummy',
 };
 
-export const STATUS_STYLES = {
-  safe: {
-    label: 'Safe',
-    badge:
-      'bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0] dark:bg-[#052E16] dark:text-[#34D399] dark:border-[#065F46]',
-    dot: 'bg-[#059669] dark:bg-[#34D399]',
-    bar: 'bg-[#059669]',
-    accentBorder: 'border-l-4 border-l-[#059669]',
-  },
-  warning: {
-    label: 'Warning',
-    badge:
-      'bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A] dark:bg-[#451A03] dark:text-[#FBBF24] dark:border-[#78350F]',
-    dot: 'bg-[#D97706] dark:bg-[#FBBF24]',
-    bar: 'bg-[#D97706]',
-    accentBorder: 'border-l-4 border-l-[#D97706]',
-  },
-  critical: {
-    label: 'Critical',
-    badge:
-      'bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] dark:bg-[#450A0A] dark:text-[#F87171] dark:border-[#7F1D1D]',
-    dot: 'bg-[#DC2626] dark:bg-[#F87171]',
-    bar: 'bg-[#DC2626]',
-    accentBorder: 'border-l-4 border-l-[#DC2626]',
-  },
-};
-
 export function formatMetric(value, decimals = 2) {
   if (value === null || value === undefined || Number.isNaN(Number(value))) {
     return '—';
@@ -75,24 +48,11 @@ export function formatThresholdBound(bound, unit) {
   return '—';
 }
 
-export function getParameterStatus(value, rule) {
-  if (typeof value !== 'number' || Number.isNaN(value) || !rule) {
-    return 'safe';
-  }
-  const { acceptable, permissible } = rule;
-  if (permissible?.min !== undefined && value < permissible.min) return 'critical';
-  if (permissible?.max !== undefined && value > permissible.max) return 'critical';
-  if (acceptable?.min !== undefined && value < acceptable.min) return 'warning';
-  if (acceptable?.max !== undefined && value > acceptable.max) return 'warning';
-  return 'safe';
-}
-
 export function downloadRecordsCsv(records = [], filename = 'jal-ahar-records.csv') {
   if (!Array.isArray(records) || records.length === 0) return;
   const headers = [
     'record_id',
     'dataset_type',
-    'status',
     ...MEASUREMENT_PARAMETERS.map((p) => p.key),
     'createdAt',
   ];
@@ -106,7 +66,6 @@ export function downloadRecordsCsv(records = [], filename = 'jal-ahar-records.cs
     [
       rec.record_id || rec._id,
       rec.dataset_type,
-      rec.quality?.status || '',
       ...MEASUREMENT_PARAMETERS.map((p) => rec[p.key]),
       rec.createdAt || '',
     ]

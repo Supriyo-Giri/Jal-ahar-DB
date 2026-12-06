@@ -1,4 +1,4 @@
-import { AlertTriangle, BookOpen, RefreshCw, ShieldAlert } from 'lucide-react';
+import { BookOpen, RefreshCw } from 'lucide-react';
 import { formatThresholdBound } from '../constants/waterQuality';
 
 export function ThresholdsPanel({ thresholds, loading, error, onRefresh }) {
@@ -12,7 +12,7 @@ export function ThresholdsPanel({ thresholds, loading, error, onRefresh }) {
             BIS / WHO Water Quality Thresholds
           </h2>
           <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
-            Standard compliance rules evaluated by the backend across every water record.
+            Configured drinking water reference limits from <code className="font-mono text-xs">GET /api/records/thresholds</code>.
           </p>
         </div>
         <button
@@ -46,8 +46,8 @@ export function ThresholdsPanel({ thresholds, loading, error, onRefresh }) {
               <tr>
                 <th scope="col" className="px-5 py-3">Parameter</th>
                 <th scope="col" className="px-5 py-3">Unit</th>
-                <th scope="col" className="px-5 py-3">Acceptable Limit (Warning)</th>
-                <th scope="col" className="px-5 py-3">Permissible Limit (Critical)</th>
+                <th scope="col" className="px-5 py-3">Acceptable Limit</th>
+                <th scope="col" className="px-5 py-3">Permissible Limit</th>
                 <th scope="col" className="px-5 py-3">Governing Standard</th>
               </tr>
             </thead>
@@ -74,14 +74,12 @@ export function ThresholdsPanel({ thresholds, loading, error, onRefresh }) {
                     </td>
                     <td className="px-5 py-3.5 text-[var(--text-secondary)]">{rule.unit}</td>
                     <td className="px-5 py-3.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-0.5 text-xs font-medium text-[#B45309] dark:border-[#78350F] dark:bg-[#451A03] dark:text-[#FBBF24]">
-                        <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="inline-flex items-center rounded-full border border-[var(--border-primary)] bg-[var(--bg-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
                         {formatThresholdBound(rule.acceptable, rule.unit)}
                       </span>
                     </td>
                     <td className="px-5 py-3.5">
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-2.5 py-0.5 text-xs font-medium text-[#DC2626] dark:border-[#7F1D1D] dark:bg-[#450A0A] dark:text-[#F87171]">
-                        <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="inline-flex items-center rounded-full border border-[var(--brand-subtle-border)] bg-[var(--brand-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--brand-subtle-text)]">
                         {formatThresholdBound(rule.permissible, rule.unit)}
                       </span>
                     </td>

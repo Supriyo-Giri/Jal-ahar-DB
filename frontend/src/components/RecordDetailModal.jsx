@@ -1,21 +1,10 @@
 import { useEffect, useState } from 'react';
-import {
-  AlertTriangle,
-  Check,
-  CheckCircle2,
-  Copy,
-  Pencil,
-  ShieldAlert,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Check, Copy, Pencil, Trash2, X } from 'lucide-react';
 import {
   MEASUREMENT_PARAMETERS,
   formatMetric,
   formatThresholdBound,
-  getParameterStatus,
 } from '../constants/waterQuality';
-import { StatusBadge } from './StatusBadge';
 
 export function RecordDetailModal({
   record,
@@ -39,9 +28,6 @@ export function RecordDetailModal({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const quality = record?.quality;
-  const alerts = quality?.alerts || [];
 
   async function handleCopyId() {
     const id = record?.record_id || record?._id;
@@ -137,24 +123,9 @@ export function RecordDetailModal({
               <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-canvas)] p-4">
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-xs">
                   <div>
-                    <div className="text-[var(--text-muted)]">Quality Status</div>
-                    <div className="mt-1">
-                      <StatusBadge
-                        status={quality?.status}
-                        alertCount={quality?.summary?.totalAlerts}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-[var(--text-muted)]">Potability</div>
-                    <div
-                      className={`mt-1.5 font-semibold ${
-                        quality?.isPotable
-                          ? 'text-[#059669] dark:text-[#34D399]'
-                          : 'text-[#DC2626] dark:text-[#F87171]'
-                      }`}
-                    >
-                      {quality?.isPotable ? 'Potable (Safe / Warning)' : 'Non-Potable (Critical)'}
+                    <div className="text-[var(--text-muted)]">Record ID</div>
+                    <div className="mt-1 truncate font-mono font-semibold text-[var(--text-primary)]">
+                      {record.record_id}
                     </div>
                   </div>
                   <div>
@@ -163,7 +134,7 @@ export function RecordDetailModal({
                       {record.dataset_type}
                     </div>
                   </div>
-                  <div>
+                  <div className="col-span-2">
                     <div className="text-[var(--text-muted)]">MongoDB _id</div>
                     <div className="mt-1 truncate font-mono text-[11px] text-[var(--text-secondary)]">
                       {record._id}
@@ -196,38 +167,15 @@ export function RecordDetailModal({
                   {MEASUREMENT_PARAMETERS.map((param) => {
                     const value = record[param.key];
                     const rule = thresholds?.[param.key];
-                    const status = getParameterStatus(value, rule);
-
-                    const cardStyle =
-                      status === 'critical'
-                        ? 'border-[#FECACA] bg-[#FEF2F2] dark:border-[#7F1D1D] dark:bg-[#450A0A]/40'
-                        : status === 'warning'
-                          ? 'border-[#FDE68A] bg-[#FFFBEB] dark:border-[#78350F] dark:bg-[#451A03]/40'
-                          : 'border-[var(--border-primary)] bg-[var(--bg-surface)]';
-
-                    const StatusIcon =
-                      status === 'critical'
-                        ? ShieldAlert
-                        : status === 'warning'
-                          ? AlertTriangle
-                          : CheckCircle2;
-
-                    const iconColor =
-                      status === 'critical'
-                        ? 'text-[#DC2626] dark:text-[#F87171]'
-                        : status === 'warning'
-                          ? 'text-[#D97706] dark:text-[#FBBF24]'
-                          : 'text-[#059669] dark:text-[#34D399]';
 
                     return (
                       <div
                         key={param.key}
-                        className={`rounded-lg border p-3 ${cardStyle}`}
+                        className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)] p-3"
                       >
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-medium text-[var(--text-primary)]">{param.label}</span>
-                          <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
-                            <StatusIcon className={`h-3 w-3 ${iconColor}`} aria-hidden="true" />
+                          <span className="text-[11px] text-[var(--text-muted)]">
                             {param.unit}
                           </span>
                         </div>
@@ -236,52 +184,13 @@ export function RecordDetailModal({
                         </p>
                         {rule?.acceptable && (
                           <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                            Acceptable: {formatThresholdBound(rule.acceptable, '')}
+                            Reference: {formatThresholdBound(rule.acceptable, '')}
                           </p>
                         )}
                       </div>
                     );
                   })}
                 </div>
-              </div>
-
-              <div>
-                <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                  BIS / WHO Compliance Evaluation
-                </h4>
-                {alerts.length === 0 ? (
-                  <div className="flex items-center gap-2.5 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-3.5 text-xs font-medium text-[#059669] dark:border-[#065F46] dark:bg-[#052E16] dark:text-[#34D399]">
-                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    All evaluated parameters meet BIS IS 10500:2012 & WHO acceptable limits.
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {alerts.map((alert, idx) => (
-                      <div
-                        key={`${alert.parameter}-${idx}`}
-                        className={`flex items-start gap-2.5 rounded-lg border p-3 text-xs ${
-                          alert.severity === 'critical'
-                            ? 'border-[#FECACA] bg-[#FEF2F2] text-[#991B1B] dark:border-[#7F1D1D] dark:bg-[#450A0A] dark:text-[#FCA5A5]'
-                            : 'border-[#FDE68A] bg-[#FFFBEB] text-[#92400E] dark:border-[#78350F] dark:bg-[#451A03] dark:text-[#FDE68A]'
-                        }`}
-                      >
-                        {alert.severity === 'critical' ? (
-                          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626] dark:text-[#F87171]" aria-hidden="true" />
-                        ) : (
-                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D97706] dark:text-[#FBBF24]" aria-hidden="true" />
-                        )}
-                        <div>
-                          <div className="font-semibold">
-                            [{alert.severity.toUpperCase()}] {alert.parameter} · {alert.standard}
-                          </div>
-                          <div className="mt-0.5 leading-relaxed opacity-90">
-                            {alert.message}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             </>
           )}

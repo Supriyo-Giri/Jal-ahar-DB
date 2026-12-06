@@ -3,8 +3,6 @@ import {
   Download,
   Eye,
   Filter,
-  Kanban,
-  List,
   Pencil,
   Plus,
   RefreshCw,
@@ -17,19 +15,10 @@ import {
   MEASUREMENT_PARAMETERS,
   downloadRecordsCsv,
   formatMetric,
-  getParameterStatus,
 } from '../constants/waterQuality';
-import { StatusBadge } from './StatusBadge';
-
-const BOARD_COLUMNS = [
-  { id: 'safe', title: 'Safe & Potable', dot: 'bg-[#059669] dark:bg-[#34D399]' },
-  { id: 'warning', title: 'Warning (Desirable Exceeded)', dot: 'bg-[#D97706] dark:bg-[#FBBF24]' },
-  { id: 'critical', title: 'Critical (Non-Potable)', dot: 'bg-[#DC2626] dark:bg-[#F87171]' },
-];
 
 export function RecordsExplorer({
   recordsData,
-  thresholds,
   filters,
   onFiltersChange,
   onResetFilters,
@@ -42,7 +31,6 @@ export function RecordsExplorer({
   loading,
   error,
 }) {
-  const [viewMode, setViewMode] = useState('list');
   const [showRangeFilters, setShowRangeFilters] = useState(false);
   const [lookupId, setLookupId] = useState('');
 
@@ -60,13 +48,6 @@ export function RecordsExplorer({
       [key]: value,
       page: key === 'page' ? value : 1,
     });
-  }
-
-  function handleSwitchView(nextView) {
-    setViewMode(nextView);
-    if (nextView === 'board' && !filters.includeQuality) {
-      onFiltersChange({ ...filters, includeQuality: true });
-    }
   }
 
   function handleRangeChange(paramKey, bound, value) {
@@ -102,44 +83,11 @@ export function RecordsExplorer({
             Water Quality Records
           </h2>
           <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
-            Inspect, filter, and manage records in List or Status Board views.
+            Query, filter, inspect, and manage MongoDB water quality records.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div
-            className="inline-flex rounded-md border border-[var(--border-primary)] bg-[var(--bg-subtle)] p-0.5"
-            role="group"
-            aria-label="Records view mode"
-          >
-            <button
-              type="button"
-              onClick={() => handleSwitchView('list')}
-              aria-pressed={viewMode === 'list'}
-              className={`inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition ${
-                viewMode === 'list'
-                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <List className="h-3.5 w-3.5" aria-hidden="true" />
-              List
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchView('board')}
-              aria-pressed={viewMode === 'board'}
-              className={`inline-flex h-8 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition ${
-                viewMode === 'board'
-                  ? 'bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xs'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              <Kanban className="h-3.5 w-3.5" aria-hidden="true" />
-              Board
-            </button>
-          </div>
-
           <button
             type="button"
             disabled={records.length === 0}
@@ -172,7 +120,7 @@ export function RecordsExplorer({
         </div>
       </div>
 
-      {/* View Control & Filter Toolbar */}
+      {/* Filter & Sort Toolbar */}
       <div className="space-y-3 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)] p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap items-center gap-2">
@@ -250,65 +198,52 @@ export function RecordsExplorer({
           </form>
         </div>
 
-        {/* Sort, Pagination Limit & Quality Toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-primary)] pt-3 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="sortBySelect" className="font-medium text-[var(--text-muted)]">
-              Sort:
-            </label>
-            <select
-              id="sortBySelect"
-              value={filters.sortBy}
-              onChange={(e) => updateField('sortBy', e.target.value)}
-              className="h-8 rounded-md border border-[var(--border-primary)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
-            >
-              <option value="_id">Latest (_id)</option>
-              <option value="createdAt">createdAt</option>
-              <option value="dataset_type">dataset_type</option>
-              <option value="record_id">record_id</option>
-              {MEASUREMENT_PARAMETERS.map((p) => (
-                <option key={p.key} value={p.key}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-
-            <select
-              aria-label="Sort order"
-              value={filters.sortOrder}
-              onChange={(e) => updateField('sortOrder', e.target.value)}
-              className="h-8 rounded-md border border-[var(--border-primary)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
-            >
-              <option value="desc">Descending</option>
-              <option value="asc">Ascending</option>
-            </select>
-
-            <label htmlFor="limitSelect" className="ml-2 font-medium text-[var(--text-muted)]">
-              Rows:
-            </label>
-            <select
-              id="limitSelect"
-              value={filters.limit}
-              onChange={(e) => updateField('limit', Number(e.target.value))}
-              className="h-8 rounded-md border border-[var(--border-primary)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
-            >
-              <option value={10}>10</option>
-              <option value={20}>20</option>
-              <option value={50}>50</option>
-              <option value={100}>100</option>
-            </select>
-          </div>
-
-          <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-[var(--text-secondary)]">
-            <input
-              type="checkbox"
-              checked={filters.includeQuality}
-              disabled={viewMode === 'board'}
-              onChange={(e) => updateField('includeQuality', e.target.checked)}
-              className="h-4 w-4 rounded border-[var(--border-strong)] text-[#2563EB]"
-            />
-            <span>Evaluate BIS/WHO quality</span>
+        {/* Sort & Pagination Limit */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-primary)] pt-3 text-xs">
+          <label htmlFor="sortBySelect" className="font-medium text-[var(--text-muted)]">
+            Sort:
           </label>
+          <select
+            id="sortBySelect"
+            value={filters.sortBy}
+            onChange={(e) => updateField('sortBy', e.target.value)}
+            className="h-8 rounded-md border border-[var(--border-primary)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+          >
+            <option value="_id">Latest (_id)</option>
+            <option value="createdAt">createdAt</option>
+            <option value="dataset_type">dataset_type</option>
+            <option value="record_id">record_id</option>
+            {MEASUREMENT_PARAMETERS.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Sort order"
+            value={filters.sortOrder}
+            onChange={(e) => updateField('sortOrder', e.target.value)}
+            className="h-8 rounded-md border border-[var(--border-primary)] bg-[var(--bg-surface)] px-2.5 text-xs text-[var(--text-primary)]"
+          >
+            <option value="desc">Descending</option>
+            <option value="asc">Ascending</option>
+          </select>
+
+          <label htmlFor="limitSelect" className="ml-2 font-medium text-[var(--text-muted)]">
+            Rows:
+          </label>
+          <select
+            id="limitSelect"
+            value={filters.limit}
+            onChange={(e) => updateField('limit', Number(e.target.value))}
+            className="h-8 rounded-md border border-[var(--border-primary)] bg-[var(--bg-surface)] px-2 text-xs text-[var(--text-primary)]"
+          >
+            <option value={10}>10</option>
+            <option value={20}>20</option>
+            <option value={50}>50</option>
+            <option value={100}>100</option>
+          </select>
         </div>
 
         {/* Expandable Numeric Range Filters */}
@@ -368,303 +303,147 @@ export function RecordsExplorer({
         </div>
       )}
 
-      {/* BOARD VIEW (Status Columns) */}
-      {viewMode === 'board' ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          {BOARD_COLUMNS.map((col) => {
-            const colRecords = records.filter(
-              (rec) => (rec.quality?.status || 'safe') === col.id
-            );
-            return (
-              <section
-                key={col.id}
-                aria-label={col.title}
-                className="flex flex-col rounded-lg border border-[var(--border-primary)] bg-[var(--bg-subtle)] p-3"
-              >
-                <div className="mb-3 flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2">
-                    <span className={`h-2.5 w-2.5 rounded-full ${col.dot}`} aria-hidden="true" />
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-                      {col.title}
-                    </h3>
-                  </div>
-                  <span className="rounded-full border border-[var(--border-primary)] bg-[var(--bg-surface)] px-2 py-0.5 text-xs font-semibold text-[var(--text-secondary)]">
-                    {colRecords.length}
-                  </span>
-                </div>
-
-                <div className="space-y-2.5">
-                  {colRecords.length === 0 ? (
-                    <div className="rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)] p-6 text-center text-xs text-[var(--text-muted)]">
-                      No {col.id} records on this page
-                    </div>
-                  ) : (
-                    colRecords.map((rec) => {
-                      const alerts = rec.quality?.alerts || [];
-                      const visibleAlerts = alerts.slice(0, 2);
-                      const overflowAlerts = alerts.length - visibleAlerts.length;
-
-                      return (
-                        <article
-                          key={rec._id || rec.record_id}
-                          className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)] p-3.5 transition hover:border-[var(--border-strong)]"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <button
-                              type="button"
-                              onClick={() => onInspectRecord(rec.record_id || rec._id)}
-                              className="truncate font-mono text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
-                            >
-                              {rec.record_id || rec._id}
-                            </button>
-                            <StatusBadge
-                              status={rec.quality?.status}
-                              alertCount={rec.quality?.summary?.totalAlerts}
-                            />
-                          </div>
-
-                          <div className="mt-2 text-xs text-[var(--text-secondary)]">
-                            <span className="font-medium text-[var(--text-primary)]">{rec.dataset_type}</span>
-                            {' · '}pH {formatMetric(rec.pH)} · TDS {formatMetric(rec.TDS)} · As{' '}
-                            {formatMetric(rec.Arsenic, 4)}
-                          </div>
-
-                          {visibleAlerts.length > 0 && (
-                            <div className="mt-2.5 flex flex-wrap gap-1.5">
-                              {visibleAlerts.map((a, idx) => (
-                                <span
-                                  key={idx}
-                                  className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                                    a.severity === 'critical'
-                                      ? 'bg-[#FEF2F2] text-[#DC2626] dark:bg-[#450A0A] dark:text-[#F87171]'
-                                      : 'bg-[#FFFBEB] text-[#B45309] dark:bg-[#451A03] dark:text-[#FBBF24]'
-                                  }`}
-                                >
-                                  {a.parameter}: {a.value}
-                                </span>
-                              ))}
-                              {overflowAlerts > 0 && (
-                                <span className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                                  +{overflowAlerts}
-                                </span>
-                              )}
-                            </div>
-                          )}
-
-                          <div className="mt-3 flex items-center justify-between border-t border-[var(--border-primary)] pt-2.5 text-[11px] text-[var(--text-muted)]">
-                            <span>
-                              {rec.quality?.isPotable ? 'Potable' : 'Non-potable'}
-                            </span>
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={() => onInspectRecord(rec.record_id || rec._id)}
-                                aria-label={`Inspect ${rec.record_id}`}
-                                className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                              >
-                                <Eye className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onEditRecord(rec)}
-                                aria-label={`Edit ${rec.record_id}`}
-                                className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[#2563EB]"
-                              >
-                                <Pencil className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onDeleteRecord(rec)}
-                                aria-label={`Delete ${rec.record_id}`}
-                                className="rounded p-1 text-[var(--text-secondary)] hover:bg-[#FEF2F2] hover:text-[#DC2626] dark:hover:bg-[#450A0A]"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          </div>
-                        </article>
-                      );
-                    })
-                  )}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      ) : (
-        /* LIST (TABLE) VIEW */
-        <div className="overflow-hidden rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)]">
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[var(--border-primary)] text-left text-xs">
-              <thead className="bg-[var(--bg-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                <tr>
-                  <th scope="col" className="px-4 py-3">
-                    Record / Dataset
-                  </th>
-                  {filters.includeQuality && (
-                    <th scope="col" className="px-3 py-3">
-                      Status
-                    </th>
-                  )}
-                  {MEASUREMENT_PARAMETERS.map((p) => (
-                    <th
-                      key={p.key}
-                      scope="col"
-                      aria-sort={
-                        filters.sortBy === p.key
-                          ? filters.sortOrder === 'asc'
-                            ? 'ascending'
-                            : 'descending'
-                          : 'none'
+      {/* Records Table */}
+      <div className="overflow-hidden rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)]">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-[var(--border-primary)] text-left text-xs">
+            <thead className="bg-[var(--bg-subtle)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              <tr>
+                <th scope="col" className="px-4 py-3">
+                  Record / Dataset
+                </th>
+                {MEASUREMENT_PARAMETERS.map((p) => (
+                  <th
+                    key={p.key}
+                    scope="col"
+                    aria-sort={
+                      filters.sortBy === p.key
+                        ? filters.sortOrder === 'asc'
+                          ? 'ascending'
+                          : 'descending'
+                        : 'none'
+                    }
+                    className="px-3 py-3 text-right whitespace-nowrap"
+                  >
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onFiltersChange({
+                          ...filters,
+                          sortBy: p.key,
+                          sortOrder:
+                            filters.sortBy === p.key && filters.sortOrder === 'desc'
+                              ? 'asc'
+                              : 'desc',
+                          page: 1,
+                        })
                       }
-                      className="px-3 py-3 text-right whitespace-nowrap"
+                      className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
                     >
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onFiltersChange({
-                            ...filters,
-                            sortBy: p.key,
-                            sortOrder:
-                              filters.sortBy === p.key && filters.sortOrder === 'desc'
-                                ? 'asc'
-                                : 'desc',
-                            page: 1,
-                          })
-                        }
-                        className="inline-flex items-center gap-1 hover:text-[var(--text-primary)]"
-                      >
-                        <span>{p.label}</span>
-                        <span className="font-normal lowercase text-[var(--text-muted)]">
-                          ({p.unit})
-                        </span>
-                      </button>
-                    </th>
-                  ))}
-                  <th scope="col" className="px-4 py-3 text-right">
-                    Actions
+                      <span>{p.label}</span>
+                      <span className="font-normal lowercase text-[var(--text-muted)]">
+                        ({p.unit})
+                      </span>
+                    </button>
                   </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-primary)] bg-[var(--bg-surface)]">
-                {loading && records.length === 0 ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <tr key={i}>
-                      <td
-                        colSpan={filters.includeQuality ? 13 : 12}
-                        className="px-4 py-3"
-                      >
-                        <div className="h-5 animate-pulse rounded bg-[var(--bg-subtle)]" />
-                      </td>
-                    </tr>
-                  ))
-                ) : records.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={filters.includeQuality ? 13 : 12}
-                      className="px-4 py-12 text-center"
-                    >
-                      <p className="text-sm font-medium text-[var(--text-primary)]">
-                        No records match the current filters
-                      </p>
-                      <p className="mt-1 text-xs text-[var(--text-muted)]">
-                        Adjust your dataset or numeric range filters, or add a new sample.
-                      </p>
-                      {(filters.dataset_type || filters.record_id || activeRangeCount > 0) && (
-                        <button
-                          type="button"
-                          onClick={onResetFilters}
-                          className="mt-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-                        >
-                          Clear Filters
-                        </button>
-                      )}
+                ))}
+                <th scope="col" className="px-4 py-3 text-right">
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--border-primary)] bg-[var(--bg-surface)]">
+              {loading && records.length === 0 ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i}>
+                    <td colSpan={12} className="px-4 py-3">
+                      <div className="h-5 animate-pulse rounded bg-[var(--bg-subtle)]" />
                     </td>
                   </tr>
-                ) : (
-                  records.map((rec) => (
-                    <tr
-                      key={rec._id || rec.record_id}
-                      className="transition hover:bg-[var(--bg-canvas)]"
-                    >
-                      <td className="px-4 py-3 whitespace-nowrap">
+                ))
+              ) : records.length === 0 ? (
+                <tr>
+                  <td colSpan={12} className="px-4 py-12 text-center">
+                    <p className="text-sm font-medium text-[var(--text-primary)]">
+                      No records match the current filters
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                      Adjust your dataset or numeric range filters, or add a new sample.
+                    </p>
+                    {(filters.dataset_type || filters.record_id || activeRangeCount > 0) && (
+                      <button
+                        type="button"
+                        onClick={onResetFilters}
+                        className="mt-3 rounded-md border border-[var(--border-primary)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                      >
+                        Clear Filters
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ) : (
+                records.map((rec) => (
+                  <tr
+                    key={rec._id || rec.record_id}
+                    className="transition hover:bg-[var(--bg-canvas)]"
+                  >
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => onInspectRecord(rec.record_id || rec._id)}
+                        className="font-mono text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
+                      >
+                        {rec.record_id || rec._id}
+                      </button>
+                      <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                        {rec.dataset_type}
+                      </div>
+                    </td>
+
+                    {MEASUREMENT_PARAMETERS.map((param) => (
+                      <td
+                        key={param.key}
+                        className="px-3 py-3 text-right tabular-nums whitespace-nowrap text-[var(--text-primary)]"
+                      >
+                        {formatMetric(rec[param.key], param.decimals)}
+                      </td>
+                    ))}
+
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => onInspectRecord(rec.record_id || rec._id)}
-                          className="font-mono text-xs font-semibold text-[#2563EB] hover:underline dark:text-[#60A5FA]"
+                          aria-label={`Inspect record ${rec.record_id || rec._id}`}
+                          className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                         >
-                          {rec.record_id || rec._id}
+                          <Eye className="h-3.5 w-3.5" />
                         </button>
-                        <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
-                          {rec.dataset_type}
-                        </div>
-                      </td>
-
-                      {filters.includeQuality && (
-                        <td className="px-3 py-3 whitespace-nowrap">
-                          <StatusBadge
-                            status={rec.quality?.status}
-                            alertCount={rec.quality?.summary?.totalAlerts}
-                          />
-                        </td>
-                      )}
-
-                      {MEASUREMENT_PARAMETERS.map((param) => {
-                        const val = rec[param.key];
-                        const status = getParameterStatus(val, thresholds?.[param.key]);
-                        const cellClass =
-                          status === 'critical'
-                            ? 'font-semibold text-[#DC2626] bg-[#FEF2F2] dark:text-[#F87171] dark:bg-[#450A0A]/40'
-                            : status === 'warning'
-                              ? 'font-semibold text-[#B45309] bg-[#FFFBEB] dark:text-[#FBBF24] dark:bg-[#451A03]/40'
-                              : 'text-[var(--text-primary)]';
-
-                        return (
-                          <td
-                            key={param.key}
-                            className={`px-3 py-3 text-right tabular-nums whitespace-nowrap ${cellClass}`}
-                          >
-                            {formatMetric(val, param.decimals)}
-                          </td>
-                        );
-                      })}
-
-                      <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => onInspectRecord(rec.record_id || rec._id)}
-                            aria-label={`Inspect record ${rec.record_id || rec._id}`}
-                            className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onEditRecord(rec)}
-                            aria-label={`Edit record ${rec.record_id || rec._id}`}
-                            className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[#2563EB]"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteRecord(rec)}
-                            aria-label={`Delete record ${rec.record_id || rec._id}`}
-                            className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[#FEF2F2] hover:text-[#DC2626] dark:hover:bg-[#450A0A]"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                        <button
+                          type="button"
+                          onClick={() => onEditRecord(rec)}
+                          aria-label={`Edit record ${rec.record_id || rec._id}`}
+                          className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[#2563EB]"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteRecord(rec)}
+                          aria-label={`Delete record ${rec.record_id || rec._id}`}
+                          className="flex h-8 w-8 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[#FEF2F2] hover:text-[#DC2626] dark:hover:bg-[#450A0A]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      )}
+      </div>
 
       {/* Pagination Bar */}
       <div className="flex flex-col gap-2 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)] px-4 py-3 text-xs text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between">

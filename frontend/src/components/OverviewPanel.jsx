@@ -1,47 +1,26 @@
 import {
   Activity,
-  AlertTriangle,
-  CheckCircle2,
   Database,
   Download,
   Droplets,
+  FlaskConical,
   RefreshCw,
-  ShieldAlert,
 } from 'lucide-react';
-import {
-  MEASUREMENT_PARAMETERS,
-  formatMetric,
-  getParameterStatus,
-} from '../constants/waterQuality';
-import { StatusBadge } from './StatusBadge';
+import { MEASUREMENT_PARAMETERS, formatMetric } from '../constants/waterQuality';
 
 export function OverviewPanel({
   stats,
-  thresholds,
-  recentAlerts,
   datasetFilter,
   onDatasetFilterChange,
   onSelectDataset,
-  onInspectRecord,
-  onOpenAlerts,
   onExportSampleCsv,
   onRefresh,
   loading,
   error,
 }) {
   const total = stats?.totalRecords ?? 0;
-  const compliance = stats?.compliance || {
-    safeCount: 0,
-    alertCount: 0,
-    criticalCount: 0,
-    warningOnlyCount: 0,
-  };
   const datasets = stats?.datasets || [];
   const parameters = stats?.parameters || {};
-
-  const safePct = total > 0 ? Math.round((compliance.safeCount / total) * 100) : 0;
-  const warnPct = total > 0 ? Math.round((compliance.warningOnlyCount / total) * 100) : 0;
-  const critPct = total > 0 ? Math.max(0, 100 - safePct - warnPct) : 0;
   const maxDatasetCount = Math.max(1, ...datasets.map((d) => d.count || 0));
 
   return (
@@ -50,10 +29,10 @@ export function OverviewPanel({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-            Analytics & Compliance Overview
+            Analytics & Telemetry Overview
           </h2>
           <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
-            Live BIS (IS 10500:2012) & WHO potability telemetry across all water quality samples.
+            Aggregated water quality measurements and dataset distribution across MongoDB records.
           </p>
         </div>
 
@@ -132,209 +111,91 @@ export function OverviewPanel({
 
           <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)] p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--text-muted)]">Compliance Rate</span>
-              <CheckCircle2 className="h-4 w-4 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
+              <span className="text-xs font-medium text-[var(--text-muted)]">Active Datasets</span>
+              <Database className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-2xl font-semibold tabular-nums text-[#059669] dark:text-[#34D399]">
-              {safePct}%
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+              {datasets.length}
             </p>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              {compliance.safeCount.toLocaleString()} safe samples
+              Grouped by dataset_type
             </p>
           </div>
 
           <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)] p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--text-muted)]">Warning Alerts</span>
-              <AlertTriangle className="h-4 w-4 text-[#D97706] dark:text-[#FBBF24]" aria-hidden="true" />
+              <span className="text-xs font-medium text-[var(--text-muted)]">Mean pH</span>
+              <FlaskConical className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-2xl font-semibold tabular-nums text-[#B45309] dark:text-[#FBBF24]">
-              {compliance.warningOnlyCount.toLocaleString()}
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+              {formatMetric(parameters.pH?.avg, 2)}
             </p>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              {warnPct}% exceed desirable limit
+              Range {formatMetric(parameters.pH?.min, 2)} – {formatMetric(parameters.pH?.max, 2)} pH
             </p>
           </div>
 
-          <div
-            className={`rounded-lg border bg-[var(--bg-surface)] p-4 ${
-              compliance.criticalCount > 0
-                ? 'border-[#FECACA] dark:border-[#7F1D1D]'
-                : 'border-[var(--border-primary)]'
-            }`}
-          >
+          <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)] p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--text-muted)]">Critical Violations</span>
-              <ShieldAlert className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" aria-hidden="true" />
+              <span className="text-xs font-medium text-[var(--text-muted)]">Mean TDS</span>
+              <Activity className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-2xl font-semibold tabular-nums text-[#DC2626] dark:text-[#F87171]">
-              {compliance.criticalCount.toLocaleString()}
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+              {formatMetric(parameters.TDS?.avg, 2)} <span className="text-sm font-normal text-[var(--text-muted)]">mg/L</span>
             </p>
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              {critPct}% non-potable records
+              Range {formatMetric(parameters.TDS?.min, 1)} – {formatMetric(parameters.TDS?.max, 1)} mg/L
             </p>
           </div>
         </div>
       )}
 
-      {/* 2-Column Analytics Breakdown */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Compliance Stacked Distribution & Dataset Workload Bars */}
-        <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)] p-5 space-y-5">
-          <div>
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                Potability & Compliance Breakdown
-              </h3>
-              <span className="text-xs text-[var(--text-muted)]">
-                {compliance.alertCount.toLocaleString()} alert records
-              </span>
-            </div>
-            <div
-              className="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]"
-              role="img"
-              aria-label={`Safe ${safePct}%, Warning ${warnPct}%, Critical ${critPct}%`}
-            >
-              {total > 0 && (
-                <>
-                  <div
-                    style={{ width: `${safePct}%` }}
-                    className="bg-[#059669]"
-                    title={`Safe: ${compliance.safeCount}`}
-                  />
-                  <div
-                    style={{ width: `${warnPct}%` }}
-                    className="bg-[#D97706]"
-                    title={`Warning: ${compliance.warningOnlyCount}`}
-                  />
-                  <div
-                    style={{ width: `${critPct}%` }}
-                    className="bg-[#DC2626]"
-                    title={`Critical: ${compliance.criticalCount}`}
-                  />
-                </>
-              )}
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-              <div className="rounded-md bg-[#ECFDF5] px-2.5 py-2 text-[#059669] dark:bg-[#052E16] dark:text-[#34D399]">
-                <div className="font-medium">Safe</div>
-                <div className="mt-0.5 font-semibold tabular-nums">
-                  {compliance.safeCount.toLocaleString()} ({safePct}%)
-                </div>
-              </div>
-              <div className="rounded-md bg-[#FFFBEB] px-2.5 py-2 text-[#B45309] dark:bg-[#451A03] dark:text-[#FBBF24]">
-                <div className="font-medium">Warning</div>
-                <div className="mt-0.5 font-semibold tabular-nums">
-                  {compliance.warningOnlyCount.toLocaleString()} ({warnPct}%)
-                </div>
-              </div>
-              <div className="rounded-md bg-[#FEF2F2] px-2.5 py-2 text-[#DC2626] dark:bg-[#450A0A] dark:text-[#F87171]">
-                <div className="font-medium">Critical</div>
-                <div className="mt-0.5 font-semibold tabular-nums">
-                  {compliance.criticalCount.toLocaleString()} ({critPct}%)
-                </div>
-              </div>
-            </div>
+      {/* Dataset Volume Distribution */}
+      <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)] p-5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            <Database className="h-3.5 w-3.5" aria-hidden="true" />
+            Dataset Volume Breakdown
           </div>
-
-          <div className="border-t border-[var(--border-primary)] pt-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              <Database className="h-3.5 w-3.5" aria-hidden="true" />
-              Dataset Volume
-            </div>
-            {datasets.length === 0 ? (
-              <p className="mt-3 text-xs text-[var(--text-muted)]">
-                No datasets recorded yet. Use Seed & Bulk Import to populate samples.
-              </p>
-            ) : (
-              <div className="mt-3 space-y-2.5">
-                {datasets.map((ds) => {
-                  const pct = Math.max(4, Math.round((ds.count / maxDatasetCount) * 100));
-                  return (
-                    <button
-                      key={ds.dataset_type || 'unspecified'}
-                      type="button"
-                      onClick={() => onSelectDataset(ds.dataset_type)}
-                      className="group block w-full text-left"
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-[var(--text-primary)] group-hover:text-[#2563EB]">
-                          {ds.dataset_type || 'unspecified'}
-                        </span>
-                        <span className="font-mono text-[var(--text-secondary)]">
-                          {ds.count.toLocaleString()}
-                        </span>
-                      </div>
-                      <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
-                        <div
-                          style={{ width: `${pct}%` }}
-                          className="h-full rounded-full bg-[#2563EB] transition-all group-hover:bg-[#3B82F6]"
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <span className="text-xs text-[var(--text-muted)]">
+            Click a dataset to inspect its records
+          </span>
         </div>
 
-        {/* Latest Threshold Triage Feed */}
-        <div className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-surface)] p-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-              Recent Threshold Violations
-            </h3>
-            <button
-              type="button"
-              onClick={onOpenAlerts}
-              className="text-xs font-medium text-[#2563EB] hover:underline dark:text-[#60A5FA]"
-            >
-              Open Alerts Triage →
-            </button>
-          </div>
-
-          {recentAlerts.length === 0 ? (
-            <div className="mt-6 rounded-lg border border-dashed border-[var(--border-primary)] bg-[var(--bg-canvas)] p-8 text-center">
-              <CheckCircle2 className="mx-auto h-6 w-6 text-[#059669] dark:text-[#34D399]" aria-hidden="true" />
-              <p className="mt-2 text-xs font-medium text-[var(--text-primary)]">
-                No threshold violations detected
-              </p>
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                All sampled water records are within BIS/WHO limits.
-              </p>
-            </div>
-          ) : (
-            <div className="mt-3 divide-y divide-[var(--border-primary)]">
-              {recentAlerts.slice(0, 5).map((rec) => (
+        {datasets.length === 0 ? (
+          <p className="mt-3 text-xs text-[var(--text-muted)]">
+            No datasets recorded yet. Use Seed & Bulk Import to populate samples.
+          </p>
+        ) : (
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {datasets.map((ds) => {
+              const pct = Math.max(4, Math.round((ds.count / maxDatasetCount) * 100));
+              return (
                 <button
-                  key={rec._id || rec.record_id}
+                  key={ds.dataset_type || 'unspecified'}
                   type="button"
-                  onClick={() => onInspectRecord(rec.record_id || rec._id)}
-                  className="-mx-2 flex w-full items-start justify-between gap-3 rounded-md px-2 py-3 text-left transition hover:bg-[var(--bg-subtle)]"
+                  onClick={() => onSelectDataset(ds.dataset_type)}
+                  className="group block rounded-md border border-[var(--border-primary)] bg-[var(--bg-canvas)] p-3 text-left transition hover:border-[var(--border-strong)]"
                 >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
-                        {rec.record_id || rec._id}
-                      </span>
-                      <span className="rounded bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)]">
-                        {rec.dataset_type}
-                      </span>
-                    </div>
-                    <p className="mt-1 truncate text-xs text-[var(--text-secondary)]">
-                      {rec.quality?.alerts?.[0]?.message || 'Threshold exceedance recorded'}
-                    </p>
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-[var(--text-primary)] group-hover:text-[#2563EB]">
+                      {ds.dataset_type || 'unspecified'}
+                    </span>
+                    <span className="font-mono text-[var(--text-secondary)]">
+                      {ds.count.toLocaleString()}
+                    </span>
                   </div>
-                  <StatusBadge
-                    status={rec.quality?.status}
-                    alertCount={rec.quality?.summary?.totalAlerts}
-                  />
+                  <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                    <div
+                      style={{ width: `${pct}%` }}
+                      className="h-full rounded-full bg-[#2563EB] transition-all group-hover:bg-[#3B82F6]"
+                    />
+                  </div>
                 </button>
-              ))}
-            </div>
-          )}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Parameter Aggregate Telemetry Grid */}
@@ -347,48 +208,23 @@ export function OverviewPanel({
             </h3>
           </div>
           <span className="text-xs text-[var(--text-muted)]">
-            Mean values evaluated against BIS/WHO acceptable limits
+            Aggregated across {total.toLocaleString()} matching records
           </span>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {MEASUREMENT_PARAMETERS.map((param) => {
             const stat = parameters[param.key] || {};
-            const rule = thresholds?.[param.key];
-            const avgStatus =
-              typeof stat.avg === 'number'
-                ? getParameterStatus(stat.avg, rule)
-                : 'safe';
-
-            const StatusIcon =
-              avgStatus === 'critical'
-                ? ShieldAlert
-                : avgStatus === 'warning'
-                  ? AlertTriangle
-                  : CheckCircle2;
-
-            const statusColor =
-              avgStatus === 'critical'
-                ? 'text-[#DC2626] dark:text-[#F87171]'
-                : avgStatus === 'warning'
-                  ? 'text-[#D97706] dark:text-[#FBBF24]'
-                  : 'text-[#059669] dark:text-[#34D399]';
-
-            const cardClass =
-              avgStatus === 'critical'
-                ? 'border-[#FECACA] bg-[#FEF2F2] dark:border-[#7F1D1D] dark:bg-[#450A0A]/40'
-                : avgStatus === 'warning'
-                  ? 'border-[#FDE68A] bg-[#FFFBEB] dark:border-[#78350F] dark:bg-[#451A03]/40'
-                  : 'border-[var(--border-primary)] bg-[var(--bg-canvas)]';
-
             return (
-              <div key={param.key} className={`rounded-lg border p-3.5 ${cardClass}`}>
+              <div
+                key={param.key}
+                className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-canvas)] p-3.5"
+              >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[var(--text-primary)]">
                     {param.label}
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)]">
-                    <StatusIcon className={`h-3 w-3 ${statusColor}`} aria-hidden="true" />
+                  <span className="text-[11px] text-[var(--text-muted)]">
                     {stat.unit || param.unit}
                   </span>
                 </div>
