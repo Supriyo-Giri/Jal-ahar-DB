@@ -197,6 +197,8 @@ export default function App() {
   useEffect(() => {
     fetchHealth();
     fetchThresholds();
+    const healthTimer = setInterval(fetchHealth, 60000);
+    return () => clearInterval(healthTimer);
   }, [fetchHealth, fetchThresholds]);
 
   useEffect(() => {

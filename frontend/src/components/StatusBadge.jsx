@@ -21,12 +21,12 @@ export function HealthIndicator({ health, loading, error, onRefresh }) {
       'border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] dark:border-[#7F1D1D] dark:bg-[#450A0A] dark:text-[#F87171]';
   } else if (isHealthy) {
     dotClass = 'bg-[#059669] dark:bg-[#34D399]';
-    text = `Connected · ${health.dbName || 'DB'} / ${health.collection || 'c1'}`;
+    text = 'API Online';
     containerClass =
       'border-[#A7F3D0] bg-[#ECFDF5] text-[#059669] dark:border-[#065F46] dark:bg-[#052E16] dark:text-[#34D399]';
   } else if (isDegraded) {
     dotClass = 'bg-[#64748B]';
-    text = `DB: ${health.database || 'disconnected'}`;
+    text = `API Online (DB: ${health.database || 'disconnected'})`;
   }
 
   return (
